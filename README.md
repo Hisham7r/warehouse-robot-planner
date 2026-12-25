@@ -9,11 +9,22 @@ and it plans again from where it is.
 
 ## How to run
 
-You need Python 3.9 or newer on Windows. There is nothing else to install.
+You need Windows and [Python 3.9 or newer](https://www.python.org/downloads/). There is
+nothing else to install.
 
-- **Start the app:** double-click `run.bat`, or run `python app.py`
-- **Run the tests:** `python -m unittest -v`
-- **Run the comparison:** `python compare.py` (prints tables and writes `results.csv`)
+1. Get the files. Either press **Code**, then **Download ZIP** on GitHub and unzip it, or
+   clone the repository:
+
+   ```
+   git clone https://github.com/Hisham7r/warehouse-robot-planner.git
+   cd warehouse-robot-planner
+   ```
+
+2. Use these from inside the folder:
+
+   - **Start the app:** double-click `run.bat`, or run `python app.py`
+   - **Run the tests:** `python -m unittest -v`
+   - **Run the comparison:** `python compare.py` (prints tables and writes `results.csv`)
 
 ## Using the app
 
