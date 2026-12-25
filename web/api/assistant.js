@@ -11,8 +11,8 @@ import { GENERAL_NUMBERS, RESPONSE_SCHEMA, SYSTEM_PROMPT, factsText, unknownNumb
   from "./_prompt.js";
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/";
-const DEFAULT_MODEL = "gemini-3.8-flash";
-const LIGHTER_MODEL = "gemini-3.5-flash-lite";   // used when the first one is too busy
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const BACKUP_MODEL = "gemini-3.8-flash";   // only 20 free requests a day, so not the first choice
 
 // The link is public, so everything a visitor can send has a limit.
 const MAX_BODY = 20000;          // characters
@@ -165,10 +165,10 @@ async function askGemini({ env, fetchAI, timeoutMs, pauseMs, message, history, f
   });
 
   let problem;
-  for (const model of [chosen, LIGHTER_MODEL, LIGHTER_MODEL]) {
+  for (const model of [chosen, chosen, BACKUP_MODEL]) {
     // Asking the same model again only helps if it was busy, and after a short pause.
     if (problem?.model === model) {
-      if (problem.code === "quota") break;
+      if (problem.code === "quota") continue;
       await new Promise((resolve) => setTimeout(resolve, pauseMs));
     }
     try {

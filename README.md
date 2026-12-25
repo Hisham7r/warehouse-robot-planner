@@ -23,7 +23,8 @@ Everything from the desktop app, plus an assistant you can write to:
 - **Problems, also during a run:** "Aisle 3 is blocked." The map changes and the robot replans.
 - **Questions:** "Why this route?"
 
-The assistant uses **Google Gemini**. Gemini only turns sentences into a few allowed actions,
+The assistant uses **Google Gemini** (`gemini-3.5-flash-lite`, with `gemini-3.8-flash` as
+backup). Gemini only turns sentences into a few allowed actions,
 or explains the numbers. It never supplies a route or a cost: our own search code calculates
 those, and it checks every action first. See [the prompt](web/PROMPTS.md) and
 [the test records](web/TESTING.md).

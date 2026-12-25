@@ -63,7 +63,7 @@ test("the key travels in the header only, and the default model is asked first",
   await ask(server([answer({ reply: "Hi.", actions: [] })]));
   const [call] = calls;
   assert.equal(call.headers["x-goog-api-key"], KEY);
-  assert.match(call.url, /\/models\/gemini-3\.8-flash:generateContent$/);
+  assert.match(call.url, /\/models\/gemini-3\.5-flash-lite:generateContent$/);
   assert.ok(!call.url.includes(KEY) && !JSON.stringify(call.body).includes(KEY));
   assert.ok(call.body.generationConfig.maxOutputTokens <= 4096);
   assert.match(JSON.stringify(call.body.contents), /aisle 3 is blocked/);
@@ -75,7 +75,7 @@ test("GEMINI_MODEL chooses another model, but only a plain model name", async ()
   await ask(server([good], { GEMINI_API_KEY: KEY, GEMINI_MODEL: "gemini-4-carbon" }));
   await ask(server([good], { GEMINI_API_KEY: KEY, GEMINI_MODEL: "../../evil?x=" }));
   assert.match(calls[0].url, /gemini-4-carbon:/);
-  assert.match(calls[1].url, /gemini-3\.8-flash:/);
+  assert.match(calls[1].url, /gemini-3\.5-flash-lite:/);
 });
 
 test("a forbidden action is refused with a reason", async () => {
@@ -103,21 +103,16 @@ test("answers that are not the agreed JSON are an honest error", async () => {
   }
 });
 
-test("a busy model is replaced by the lighter one", async () => {
-  for (const status of [429, 503]) {
-    calls = [];
-    const result = await ask(server([failure(status), answer({ reply: "Hi.", actions: [] })]));
-    assert.equal(result.status, 200);
-    assert.match(calls[1].url, /gemini-3\.5-flash-lite:/);
-  }
-});
-
-test("the lighter model gets a second try when it is overloaded, but not when the quota is used up", async () => {
+test("an overloaded model gets a second try, and then the backup model is asked", async () => {
   const good = answer({ reply: "Hi.", actions: [] });
   assert.equal((await ask(server([failure(503), failure(503), good]))).status, 200);
-  assert.equal(calls.length, 3);
-  calls = [];
-  assert.equal((await ask(server([failure(503), failure(429), good]))).error, "quota");
+  assert.deepEqual(calls.map((call) => /models\/(.+):/.exec(call.url)[1]),
+    ["gemini-3.5-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash"]);
+});
+
+test("when the quota is used up, the backup model is asked at once", async () => {
+  assert.equal((await ask(server([failure(429), answer({ reply: "Hi.", actions: [] })]))).status, 200);
+  assert.match(calls[1].url, /gemini-3\.8-flash:/);
   assert.equal(calls.length, 2);
 });
 

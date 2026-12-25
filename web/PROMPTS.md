@@ -1,7 +1,7 @@
 # The prompt of the AI assistant
 
-The web app uses Google Gemini (`gemini-3.8-flash`, or `gemini-3.5-flash-lite` when the
-first one is too busy). This page shows what the AI is told, what it must answer, and why.
+The web app uses Google Gemini (`gemini-3.5-flash-lite`, or `gemini-3.8-flash` when the
+first one is busy or its quota is used up). This page shows what the AI is told, what it must answer, and why.
 A test checks that the prompt, the schema and the example below are the ones really used
 (`api/_prompt.js`).
 

@@ -16,8 +16,8 @@ Last run on 26 December 2026: 51 tests, 51 passed.
 | Server, pretend Gemini | A good answer | Reply and checked actions | As expected | pass |
 | Server, pretend Gemini | Answer that is not the agreed JSON | Error 502, no reply shown | As expected | pass |
 | Server, pretend Gemini | Forbidden action; package 9 | No action, with a reason | As expected | pass |
-| Server, pretend Gemini | 429 or 503 from the first model | The lighter model is asked | As expected | pass |
-| Server, pretend Gemini | The lighter model is overloaded once; its quota is used up | A second try after a pause; no second try | As expected | pass |
+| Server, pretend Gemini | 503 twice from the first model | A second try after a pause, then the backup model | As expected | pass |
+| Server, pretend Gemini | 429 (quota used up) from the first model | The backup model is asked at once | As expected | pass |
 | Server, pretend Gemini | 429 or 503 from both; wrong key; no connection; no answer in time | A different clear message for each | As expected | pass |
 | Server | No key | "Not set up yet", and nothing is sent | As expected | pass |
 | Server | GET, another website, too long, broken or changed facts | Refused before the AI is asked | As expected | pass |
@@ -84,12 +84,13 @@ The table above is the third run. All replies of the first two are kept in
 | 1 | 12 passed, 2 not answered | Messages 11 and 13 got no answer, because both models were overloaded (error 503). | The lighter model now gets a second try after one second, and each try may take 8 seconds instead of 12, so that all tries fit into 30 seconds. |
 | 1, read by a person | 4 weak replies | Messages 1, 3 and 4 said "I have ...", although the app had not acted yet. Message 7 gave numbers but no reason. | The prompt now asks for "Understood ..." and for a reason. The checks became stricter: under the new checks run 1 has 8 passes, 4 fails and 2 not answered. |
 | 2 | 13 passed, 1 failed | Message 7 still did not say anything about the slow zones. Message 11 said "not in the facts", which a visitor does not understand. | The prompt now says what a "why" answer has to compare, and to say "on the map" instead of "facts". |
-| 3 | 14 passed | | |
+| 3 | 14 passed | Every answer came from `gemini-3.5-flash-lite`, which was then still the second choice. | It is now the first choice, so that visitors do not wait for a failed first try. `gemini-3.8-flash` is the backup. Three more real messages were answered by the first choice at the first try, in 1.4 to 3.7 seconds. |
 
 ### What is still weak
 
 - Every reply came from `gemini-3.5-flash-lite`. `gemini-3.8-flash` was overloaded, and its free
-  quota is only 20 requests a day. So the better model has not been judged.
+  quota is only 20 requests a day. So the backup model has not been judged.
+- Google shows the daily free limit of `gemini-3.5-flash-lite` only after signing in, in AI Studio.
 - When both models are busy or the free quota is used up, the assistant is unavailable for a
   while. The page says so, and everything else still works.
 - Each message was tried once per run, and the AI does not always answer the same way.
