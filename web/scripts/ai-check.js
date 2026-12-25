@@ -52,7 +52,7 @@ for (const [index, one] of CASES.entries()) {
 }
 
 /** One line of the table. A | would start a new column, so it is replaced. */
-function row({ message, when, expected, answer, result }, index) {
+function row({ message, when, expected, answer, model: used, result }, index) {
   let observed = "not run yet";
   if (answer?.error) observed = `No answer: ${answer.message}`;
   else if (answer) {
@@ -60,12 +60,12 @@ function row({ message, when, expected, answer, result }, index) {
     observed = `"${answer.reply}" Actions: ${actions}`
       + `${answer.problems.length ? ` Refused: ${answer.problems.join(" ")}` : ""}`;
   }
-  const cells = [index + 1, `${message} (${when})`, expected, observed, result];
+  const cells = [index + 1, `${message} (${when})`, expected, observed, used ?? "–", result];
   return `| ${cells.map((cell) => String(cell).replace(/\s+/g, " ").replaceAll("|", "/")).join(" | ")} |`;
 }
 
-const table = ["| # | Input | Expected | Observed | Result |", "|---|---|---|---|---|", ...results.map(row)];
-const date = hasKey ? `Run on ${new Date().toISOString().slice(0, 10)} with ${model}.`
+const table = ["| # | Input | Expected | Observed | Model | Result |", "|---|---|---|---|---|---|", ...results.map(row)];
+const date = hasKey ? `Run on ${new Date().toISOString().slice(0, 10)}.`
   : "Not run yet: this needs a Gemini key.";
 const page = readFileSync(file("TESTING.md"), "utf8");
 writeFileSync(file("TESTING.md"), page.replace(/(<!-- ai-check -->)[\s\S]*(<!-- end -->)/,

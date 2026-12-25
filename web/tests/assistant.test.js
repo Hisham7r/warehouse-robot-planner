@@ -29,7 +29,7 @@ beforeEach((t) => {
 
 /** A handler whose Gemini gives these answers, one after the other. */
 function server(answers, env = { GEMINI_API_KEY: KEY }, timeoutMs = 1000) {
-  return createHandler({ env, timeoutMs, fetchAI: async (url, options) => {
+  return createHandler({ env, timeoutMs, pauseMs: 1, fetchAI: async (url, options) => {
     calls.push({ url, ...options, body: JSON.parse(options.body) });
     const next = answers[Math.min(calls.length, answers.length) - 1];
     if (next === "hang") {
@@ -110,6 +110,15 @@ test("a busy model is replaced by the lighter one", async () => {
     assert.equal(result.status, 200);
     assert.match(calls[1].url, /gemini-3\.5-flash-lite:/);
   }
+});
+
+test("the lighter model gets a second try when it is overloaded, but not when the quota is used up", async () => {
+  const good = answer({ reply: "Hi.", actions: [] });
+  assert.equal((await ask(server([failure(503), failure(503), good]))).status, 200);
+  assert.equal(calls.length, 3);
+  calls = [];
+  assert.equal((await ask(server([failure(503), failure(429), good]))).error, "quota");
+  assert.equal(calls.length, 2);
 });
 
 test("quota used up, overload, a refused key and no connection each have their own message", async () => {

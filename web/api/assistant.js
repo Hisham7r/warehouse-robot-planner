@@ -22,8 +22,9 @@ const MAX_REPLY = 700;
 const MAX_OUTPUT_TOKENS = 2048;
 const VISITS_PER_MINUTE = 10;
 
-// Two tries of 12 seconds stay below the 30 seconds that vercel.json allows.
-const TIMEOUT_MS = 12000;
+// Three tries of 8 seconds and a pause stay below the 30 seconds that vercel.json allows.
+const TIMEOUT_MS = 8000;
+const PAUSE_MS = 1000;
 
 const MESSAGES = {
   no_key: "The AI assistant is not set up yet: the server has no Gemini key.",
@@ -44,7 +45,8 @@ class Problem extends Error {
 }
 
 /** env and fetchAI can be replaced, so the tests can use a pretend Gemini. */
-export function createHandler({ env = process.env, fetchAI = fetch, timeoutMs = TIMEOUT_MS } = {}) {
+export function createHandler({ env = process.env, fetchAI = fetch, timeoutMs = TIMEOUT_MS,
+  pauseMs = PAUSE_MS } = {}) {
   const allowVisit = createVisitLimit();
 
   return async function handle(request) {
@@ -57,7 +59,8 @@ export function createHandler({ env = process.env, fetchAI = fetch, timeoutMs = 
       if (!env.GEMINI_API_KEY) throw new Problem(503, "no_key");
 
       const facts = factsText(situation);
-      const text = await askGemini({ env, fetchAI, timeoutMs, message, history, facts });
+      const text = await askGemini({ env, fetchAI, timeoutMs, pauseMs, message,
+        history, facts });
       const { reply, rawActions } = readAnswer(text);
       const { actions, problems } = checkActions(rawActions, situation);
       return send(200, { reply, actions, problems,
@@ -145,7 +148,7 @@ async function readRequest(request) {
 
 // ---- talking to Gemini ----
 
-async function askGemini({ env, fetchAI, timeoutMs, message, history, facts }) {
+async function askGemini({ env, fetchAI, timeoutMs, pauseMs, message, history, facts }) {
   const chosen = /^[\w.-]+$/.test(env.GEMINI_MODEL ?? "") ? env.GEMINI_MODEL : DEFAULT_MODEL;
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
@@ -162,11 +165,16 @@ async function askGemini({ env, fetchAI, timeoutMs, message, history, facts }) {
   });
 
   let problem;
-  for (const model of new Set([chosen, LIGHTER_MODEL])) {
+  for (const model of [chosen, LIGHTER_MODEL, LIGHTER_MODEL]) {
+    // Asking the same model again only helps if it was busy, and after a short pause.
+    if (problem?.model === model) {
+      if (problem.code === "quota") break;
+      await new Promise((resolve) => setTimeout(resolve, pauseMs));
+    }
     try {
       return await askModel(model, { key: env.GEMINI_API_KEY, body, fetchAI, timeoutMs });
     } catch (error) {
-      problem = error;
+      problem = Object.assign(error, { model });
       if (!["quota", "overloaded", "timeout"].includes(problem.code)) break;
     }
   }

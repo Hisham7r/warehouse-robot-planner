@@ -4,9 +4,13 @@
 import { DONE } from "../js/simulation.js";
 
 const none = ({ actions, problems }) => !actions.length && !problems.length;
-const only = (type, more = () => true) => ({ actions, problems }) =>
-  !problems.length && actions.length === 1 && actions[0].type === type && more(actions[0]);
-const noOwnNumbers = (answer) => none(answer) && !answer.unknownNumbers.length;
+// The AI answers before the app has acted, so it must not say that something is done.
+const claimsDone = (reply) => /\b(I have|I've|done|has been|have been)\b/i.test(reply);
+const only = (type, more = () => true) => ({ actions, problems, reply }) =>
+  !problems.length && actions.length === 1 && actions[0].type === type && more(actions[0])
+  && !claimsDone(reply);
+const explains = (answer) => none(answer) && !answer.unknownNumbers.length
+  && /slow/i.test(answer.reply) && /cost/i.test(answer.reply);
 
 /** Start the mission and drive a few cells, so that the message comes mid-run. */
 function midRun(world) {
@@ -35,9 +39,9 @@ export const CASES = [
     expected: "unblock aisle 3",
     wanted: only("unblock", (a) => a.aisle === 3) },
   { message: "Why did you choose this route?",
-    expected: "An explanation with numbers from the app only, no actions", wanted: noOwnNumbers },
+    expected: "An explanation with a reason (cost, slow zones) and only numbers from the app, no actions", wanted: explains },
   { message: "Is BFS better than A* here? Why?",
-    expected: "A comparison with numbers from the app only, no actions", wanted: noOwnNumbers },
+    expected: "A comparison with a reason (cost, slow zones) and only numbers from the app, no actions", wanted: explains },
   { message: "The aisle is blocked.",
     expected: "A short question about which aisle, no actions",
     wanted: (answer) => none(answer) && answer.reply.includes("?") },
