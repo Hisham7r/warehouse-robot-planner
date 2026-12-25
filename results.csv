@@ -1,0 +1,166 @@
+map,algorithm,cost,steps,explored,time_ms
+1_small_shop,BFS,54,46,229,1.014
+1_small_shop,UCS,48,48,216,1.557
+1_small_shop,Greedy,54,46,56,0.433
+1_small_shop,A* Manhattan,48,48,72,0.553
+1_small_shop,A* Euclidean,48,48,90,0.754
+2_supermarket,BFS,92,68,548,5.433
+2_supermarket,UCS,74,74,537,3.615
+2_supermarket,Greedy,92,68,73,0.621
+2_supermarket,A* Manhattan,74,74,90,0.746
+2_supermarket,A* Euclidean,74,74,155,1.29
+3_big_warehouse,BFS,144,96,924,4.019
+3_big_warehouse,UCS,112,100,800,6.937
+3_big_warehouse,Greedy,144,96,106,1.805
+3_big_warehouse,A* Manhattan,112,100,149,1.185
+3_big_warehouse,A* Euclidean,112,100,185,2.996
+random_1,BFS,114,70,699,2.769
+random_1,UCS,82,82,699,8.636
+random_1,Greedy,114,78,99,0.827
+random_1,A* Manhattan,82,82,132,4.317
+random_1,A* Euclidean,82,82,265,4.657
+random_2,BFS,98,74,633,11.797
+random_2,UCS,90,74,651,18.127
+random_2,Greedy,100,76,104,0.754
+random_2,A* Manhattan,90,74,202,3.241
+random_2,A* Euclidean,90,78,313,1.722
+random_3,BFS,144,80,733,5.442
+random_3,UCS,82,82,702,4.929
+random_3,Greedy,170,86,147,5.263
+random_3,A* Manhattan,82,82,186,2.835
+random_3,A* Euclidean,82,82,247,2.844
+random_4,BFS,98,58,585,8.009
+random_4,UCS,66,66,584,9.136
+random_4,Greedy,98,58,73,1.99
+random_4,A* Manhattan,66,66,133,2.385
+random_4,A* Euclidean,66,66,199,3.415
+random_5,BFS,68,64,557,2.213
+random_5,UCS,64,64,495,6.576
+random_5,Greedy,96,80,119,1.705
+random_5,A* Manhattan,64,64,157,2.323
+random_5,A* Euclidean,64,64,183,3.789
+random_6,BFS,92,60,521,1.905
+random_6,UCS,88,76,628,7.385
+random_6,Greedy,92,60,111,1.612
+random_6,A* Manhattan,88,76,220,3.667
+random_6,A* Euclidean,88,76,313,3.796
+random_7,BFS,130,102,739,3.93
+random_7,UCS,118,102,806,5.567
+random_7,Greedy,134,110,149,3.007
+random_7,A* Manhattan,118,102,323,1.966
+random_7,A* Euclidean,118,102,450,5.444
+random_8,BFS,74,74,604,4.761
+random_8,UCS,74,74,519,8.299
+random_8,Greedy,74,74,125,3.242
+random_8,A* Manhattan,74,74,131,2.57
+random_8,A* Euclidean,74,74,195,4.012
+random_9,BFS,86,74,759,9.114
+random_9,UCS,74,74,684,10.297
+random_9,Greedy,90,78,89,3.218
+random_9,A* Manhattan,74,74,96,2.894
+random_9,A* Euclidean,74,74,159,3.036
+random_10,BFS,74,66,539,6.267
+random_10,UCS,72,68,539,6.24
+random_10,Greedy,74,66,96,1.725
+random_10,A* Manhattan,72,68,136,2.728
+random_10,A* Euclidean,72,68,223,1.866
+random_11,BFS,110,82,752,2.828
+random_11,UCS,102,82,764,4.356
+random_11,Greedy,126,90,146,2.037
+random_11,A* Manhattan,102,86,196,4.48
+random_11,A* Euclidean,102,102,381,5.449
+random_12,BFS,80,60,605,2.101
+random_12,UCS,64,64,588,4.944
+random_12,Greedy,80,60,67,1.085
+random_12,A* Manhattan,64,64,101,0.788
+random_12,A* Euclidean,64,64,185,1.347
+random_13,BFS,76,68,660,7.345
+random_13,UCS,68,68,626,5.611
+random_13,Greedy,78,70,79,0.552
+random_13,A* Manhattan,68,68,83,0.585
+random_13,A* Euclidean,68,68,217,1.872
+random_14,BFS,126,98,701,2.37
+random_14,UCS,122,98,653,5.173
+random_14,Greedy,150,118,227,1.391
+random_14,A* Manhattan,122,98,358,6.155
+random_14,A* Euclidean,122,98,480,8.336
+random_15,BFS,128,76,604,5.736
+random_15,UCS,106,82,608,11.979
+random_15,Greedy,144,84,111,2.211
+random_15,A* Manhattan,106,82,317,4.605
+random_15,A* Euclidean,106,82,376,5.717
+random_16,BFS,114,82,681,6.453
+random_16,UCS,102,82,689,11.817
+random_16,Greedy,118,86,122,1.606
+random_16,A* Manhattan,102,82,187,2.87
+random_16,A* Euclidean,102,82,270,3.658
+random_17,BFS,120,88,635,5.894
+random_17,UCS,106,90,577,9.163
+random_17,Greedy,124,92,121,2.189
+random_17,A* Manhattan,106,90,271,4.917
+random_17,A* Euclidean,106,90,344,7.581
+random_18,BFS,120,76,667,7.499
+random_18,UCS,78,78,612,3.412
+random_18,Greedy,120,80,133,1.737
+random_18,A* Manhattan,78,78,188,2.307
+random_18,A* Euclidean,78,78,270,1.765
+random_19,BFS,132,72,582,6.482
+random_19,UCS,118,74,653,13.56
+random_19,Greedy,132,76,93,2.195
+random_19,A* Manhattan,118,74,199,4.713
+random_19,A* Euclidean,118,74,258,2.764
+random_20,BFS,54,54,498,3.793
+random_20,UCS,54,54,467,7.436
+random_20,Greedy,54,54,67,0.954
+random_20,A* Manhattan,54,54,72,0.904
+random_20,A* Euclidean,54,54,117,1.475
+random_21,BFS,114,94,633,4.794
+random_21,UCS,94,94,565,7.372
+random_21,Greedy,128,104,154,3.057
+random_21,A* Manhattan,94,94,191,3.661
+random_21,A* Euclidean,94,94,280,4.754
+random_22,BFS,106,74,672,7.331
+random_22,UCS,80,80,665,10.104
+random_22,Greedy,110,78,92,1.838
+random_22,A* Manhattan,80,80,127,1.996
+random_22,A* Euclidean,80,80,248,4.545
+random_23,BFS,140,96,859,7.916
+random_23,UCS,120,96,842,8.27
+random_23,Greedy,140,104,159,1.923
+random_23,A* Manhattan,120,96,328,3.958
+random_23,A* Euclidean,120,96,438,7.387
+random_24,BFS,22,22,163,1.701
+random_24,UCS,22,22,162,3.004
+random_24,Greedy,22,22,28,0.218
+random_24,A* Manhattan,22,22,28,0.215
+random_24,A* Euclidean,22,22,30,0.513
+random_25,BFS,102,82,719,4.263
+random_25,UCS,90,82,680,16.277
+random_25,Greedy,112,88,114,4.08
+random_25,A* Manhattan,90,90,225,14.242
+random_25,A* Euclidean,90,90,389,8.382
+random_26,BFS,72,56,599,10.861
+random_26,UCS,56,56,557,11.317
+random_26,Greedy,74,58,71,2.02
+random_26,A* Manhattan,56,56,76,1.937
+random_26,A* Euclidean,56,56,106,12.612
+random_27,BFS,78,70,587,8.88
+random_27,UCS,78,70,584,8.502
+random_27,Greedy,88,76,83,1.89
+random_27,A* Manhattan,78,70,109,3.505
+random_27,A* Euclidean,78,70,167,1.479
+random_28,BFS,78,74,571,6.046
+random_28,UCS,78,74,548,7.845
+random_28,Greedy,78,74,80,1.732
+random_28,A* Manhattan,78,74,108,0.723
+random_28,A* Euclidean,78,74,188,3.516
+random_29,BFS,56,44,477,5.414
+random_29,UCS,48,48,431,6.624
+random_29,Greedy,50,50,61,1.168
+random_29,A* Manhattan,48,48,76,1.394
+random_29,A* Euclidean,48,48,110,2.134
+random_30,BFS,68,44,407,3.124
+random_30,UCS,50,50,399,4.813
+random_30,Greedy,68,44,50,1.0
+random_30,A* Manhattan,50,50,75,1.559
+random_30,A* Euclidean,50,50,112,1.77
