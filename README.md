@@ -5,9 +5,50 @@ route. Four search algorithms (BFS, UCS, Greedy and A*) solve the same mission, 
 you can see how they differ. You can also change the map while the robot is driving,
 and it plans again from where it is.
 
+This is the order picking problem of real warehouses: workers and robots spend much of
+their time travelling between shelves, and spills or blocked aisles change the best route.
+
+There are two versions with the same search logic: a **desktop app** in Python, and a
+**web app** with an AI assistant that takes orders in plain language.
+
 ![A finished A* mission](screenshots/2_finished_run.png)
 
-## How to run
+## The web app
+
+![The web app](screenshots/6_web_version.jpg)
+
+Everything from the desktop app, plus an assistant you can write to:
+
+- **Orders:** "Collect the two nearest packages and avoid the slow zones."
+- **Problems, also during a run:** "Aisle 3 is blocked." The map changes and the robot replans.
+- **Questions:** "Why this route?"
+
+The assistant uses **Google Gemini**. Gemini only turns sentences into a few allowed actions,
+or explains the numbers. It never supplies a route or a cost: our own search code calculates
+those, and it checks every action first. See [the prompt](web/PROMPTS.md) and
+[the test records](web/TESTING.md).
+
+**Run it on your computer** ([Node.js](https://nodejs.org) 20.12 or newer, nothing to install):
+
+```
+cd web
+npm run dev
+```
+
+For the assistant, copy `web/.env.example` to `web/.env.local` and paste a
+[Gemini API key](https://aistudio.google.com/apikey) into it. Without a key everything
+else still works. `npm test` runs the tests, and `npm run ai-check` tries the real AI.
+
+**Put it online with Vercel:**
+
+1. On Vercel choose **Add New**, then **Project**, and import this GitHub repository.
+2. Set **Root Directory** to `web` and leave the framework on **Other**.
+3. Under **Environment Variables** add `GEMINI_API_KEY` with your key.
+4. Press **Deploy**.
+
+Never put the key in a file that is pushed to GitHub.
+
+## The desktop app: how to run
 
 You need Windows and [Python 3.9 or newer](https://www.python.org/downloads/). There is
 nothing else to install.
@@ -26,7 +67,7 @@ nothing else to install.
    - **Run the tests:** `python -m unittest -v`
    - **Run the comparison:** `python compare.py` (prints tables and writes `results.csv`)
 
-## Using the app
+## Using the desktop app
 
 - **Algorithm cards:** click one to select it. The map shows the cells it explores
   and the route it chooses, and the two rings show how it performed. Click another card
@@ -102,6 +143,24 @@ the goal, otherwise add its neighbours. The only difference is which cell is tak
 | `drawing.py` | The pictures on the map: robot, shelves, packages, route |
 | `compare.py` | Runs all settings on all maps |
 | `test_robot.py` | The tests |
+
+The web app in `web/` has the same five logic files in JavaScript (`js/warehouse.js`,
+`search.js`, `planner.js`, `simulation.js`, `performance.js`). A test compares 704 missions
+with the Python version. The other files are:
+
+| File in `web/` | What it does |
+|---|---|
+| `index.html`, `styles.css` | The page and its look |
+| `js/app.js` | Connects the buttons to the other files |
+| `js/world.js` | The map, the plan and the run together, and carrying out the assistant's actions |
+| `js/actions.js` | The list of allowed actions and the code that checks them |
+| `js/labels.js` | Names of cells, packages and aisles |
+| `js/player.js` | The animation of a mission |
+| `js/map-view.js`, `js/charts.js` | Drawing the map, the rings and the comparison |
+| `js/assistant.js` | The assistant panel |
+| `js/maps.js` | The three sample maps |
+| `api/assistant.js`, `api/_prompt.js` | The server function that asks Gemini, and what it tells it |
+| `scripts/` | The local server and the check with the real AI |
 
 ## Results
 

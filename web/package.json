@@ -1,0 +1,11 @@
+{
+  "name": "warehouse-robot-web",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "dev": "node scripts/dev-server.js",
+    "ai-check": "node scripts/ai-check.js"
+  }
+}

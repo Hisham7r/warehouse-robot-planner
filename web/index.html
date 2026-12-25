@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warehouse Robot Planner</title>
+  <meta name="description" content="A warehouse robot that plans its route with BFS, UCS, Greedy or A*, and takes orders in plain language.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<!-- The icons. Each one is used further down with <use href="#icon-..."> -->
+<svg hidden>
+  <symbol id="icon-play" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6z" fill="currentColor"/></symbol>
+  <symbol id="icon-pause" viewBox="0 0 20 20"><path d="M5 4h3.5v12H5zM11.5 4H15v12h-3.5z" fill="currentColor"/></symbol>
+  <symbol id="icon-step" viewBox="0 0 20 20"><path d="M4 4l8 6-8 6zM13.5 4H16v12h-2.5z" fill="currentColor"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-send" viewBox="0 0 20 20"><path d="M3 3.5L17.5 10 3 16.5l2-5.5 6-1-6-1z" fill="currentColor"/></symbol>
+</svg>
+
+<header class="top">
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="8" fill="#0B7285"/>
+    <path d="M8 11l8-4 8 4v10l-8 4-8-4zM8 11l8 4 8-4M16 15v10" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+  </svg>
+  <h1>Warehouse Robot Planner</h1>
+  <span id="map-size" class="muted"></span>
+  <div class="map-buttons">
+    <label class="visually-hidden" for="sample">Sample map</label>
+    <select id="sample"></select>
+    <button id="random" class="button">Random map</button>
+    <button id="clear" class="button">Clear map</button>
+    <button id="load" class="button">Load map</button>
+    <button id="save" class="button">Save map</button>
+    <input id="file" type="file" accept=".txt,text/plain" hidden>
+  </div>
+</header>
+
+<main>
+  <section class="card assistant" aria-labelledby="assistant-title">
+    <div class="ask">
+      <h2 id="assistant-title">Tell the robot what to do</h2>
+      <form id="ask-form">
+        <label class="visually-hidden" for="message">Message to the AI assistant</label>
+        <input id="message" type="text" maxlength="300" autocomplete="off"
+               placeholder="Give an order, report a problem, or ask why">
+        <button id="send" class="button solid"><svg class="icon" aria-hidden="true"><use href="#icon-send"/></svg>Send</button>
+      </form>
+      <div id="examples" class="examples" aria-label="Examples"></div>
+      <p class="muted small">Gemini only handles the words. The search code on this page calculates
+        every route and cost.</p>
+    </div>
+    <div id="talk" class="talk" role="log" aria-label="Conversation" tabindex="0"></div>
+  </section>
+
+  <section class="card map-card" aria-labelledby="status">
+    <div class="map-top">
+      <p id="status" role="status"><strong id="status-word"></strong> <span id="status-text"></span></p>
+      <button id="aisle-help" class="link small">What is an aisle?</button>
+      <label class="toggle"><input id="show-explored" type="checkbox" checked><span></span>Explored</label>
+      <label class="toggle"><input id="show-labels" type="checkbox" checked><span></span>Labels</label>
+    </div>
+    <p id="orders" class="orders" hidden><span id="orders-text"></span>
+      <button id="clear-orders" class="link">Collect all packages instead</button></p>
+    <div class="map-scroll">
+      <svg id="map" tabindex="0" role="application"
+           aria-label="Warehouse map. Arrow keys move the cursor, Enter draws with the chosen tool."></svg>
+    </div>
+    <div class="map-bottom muted small">
+      <span class="key"><i class="swatch explored"></i>Explored</span>
+      <span class="key"><i class="swatch ahead"></i>Route ahead</span>
+      <span class="key"><i class="swatch driven"></i>Driven</span>
+      <span class="key"><i class="swatch blocked"></i>Reported blockage</span>
+      <span id="readout"></span>
+    </div>
+  </section>
+
+  <section class="card mission" aria-labelledby="mission-title">
+    <h2 id="mission-title">Plan the mission</h2>
+    <div class="run-buttons">
+      <button id="run" class="button solid"><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg><span>Run mission</span></button>
+      <button id="step" class="button" aria-label="Move one cell" title="Move one cell"><svg class="icon" aria-hidden="true"><use href="#icon-step"/></svg></button>
+    </div>
+    <button id="reset" class="button wide">Reset robot</button>
+    <div class="field">
+      <label for="order">Pickup order</label>
+      <select id="order">
+        <option value="best">Best order</option>
+        <option value="nearest">Nearest first</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="heuristic">Heuristic</label><span id="heuristic-note" class="muted small"></span>
+      <select id="heuristic">
+        <option>Manhattan</option>
+        <option>Euclidean</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="speed">Speed</label><output id="speed-value" for="speed"></output>
+      <input id="speed" type="range" min="2" max="30" value="12">
+    </div>
+    <label class="toggle"><input id="animate" type="checkbox" checked><span></span>Animate search</label>
+  </section>
+
+  <section class="card tools" aria-labelledby="tools-title">
+    <h2 id="tools-title">Draw on the map</h2>
+    <div id="tools" class="tool-list" role="group" aria-labelledby="tools-title"></div>
+    <p class="muted small keys">Space: run or pause. R: reset.</p>
+  </section>
+
+  <section class="card results" aria-labelledby="algorithms-title">
+    <h2 id="algorithms-title">Algorithms</h2>
+    <p class="muted small">Each one plans the same full mission from base.</p>
+    <div id="algorithms" class="algorithms" role="group" aria-labelledby="algorithms-title"></div>
+    <h2 id="performance-title" class="line-above"></h2>
+    <p id="performance-note" class="muted small"></p>
+    <div class="rings">
+      <figure id="explored-ring"></figure>
+      <figure id="cost-ring"></figure>
+    </div>
+    <dl id="progress"></dl>
+    <button id="compare" class="button quiet">Compare all</button>
+  </section>
+</main>
+
+<dialog id="comparison" aria-labelledby="comparison-title">
+  <h2 id="comparison-title">The same mission, planned five ways</h2>
+  <div id="comparison-table"></div>
+  <form method="dialog"><button class="button">Close</button></form>
+</dialog>
+
+<noscript>This page needs JavaScript to draw the map and plan the routes.</noscript>
+</body>
+</html>
