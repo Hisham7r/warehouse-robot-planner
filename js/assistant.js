@@ -110,6 +110,7 @@ export class AssistantPanel {
       this.after(checked.actions);
       this.showResult(result);
     }
+    this.scrollDown();   // only now is all the text there
   }
 
   showResult({ done, changes }) {
@@ -131,7 +132,6 @@ export class AssistantPanel {
     });
     box.append(document.createElement("br"), undo);
     this.undoButtons.push(undo);
-    this.scrollDown();
   }
 
   /** Another map was opened, so old changes and old answers do not fit any more. */

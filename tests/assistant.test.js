@@ -190,7 +190,7 @@ test("PROMPTS.md shows the prompt and the schema that are really used", () => {
 });
 
 test("the key can not get into git", () => {
-  const ignored = readFileSync(new URL("../../.gitignore", import.meta.url), "utf8").split(/\r?\n/);
+  const ignored = readFileSync(new URL("../.gitignore", import.meta.url), "utf8").split(/\r?\n/);
   for (const name of [".env", ".env.*", ".vercel"]) assert.ok(ignored.includes(name));
   const example = readFileSync(new URL("../.env.example", import.meta.url), "utf8");
   assert.match(example, /^GEMINI_API_KEY=\r?$/m);

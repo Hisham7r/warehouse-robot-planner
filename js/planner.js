@@ -1,5 +1,4 @@
 // Turns "collect these packages" into a list of single searches, called legs.
-// This is the JavaScript version of planner.py.
 //
 // There are two separate decisions:
 //   1. In what ORDER to visit the packages. This always uses A* costs.

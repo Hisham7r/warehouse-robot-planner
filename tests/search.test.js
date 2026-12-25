@@ -1,4 +1,5 @@
-// The JavaScript version must give exactly the same answers as the tested Python version.
+// The search must give exactly the same answers as the earlier, tested Python version.
+// Those answers were saved in fixtures/python_cases.json.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -37,14 +38,9 @@ test("every mission matches Python: cost, route, pickup order and cells explored
   assert.ok(missions >= 500, `only ${missions} missions were compared`);
 });
 
-test("the sample maps are the same as in the Python project", () => {
-  const files = { small_shop: "1_small_shop", supermarket: "2_supermarket",
-    big_warehouse: "3_big_warehouse" };
-  for (const [name, fileName] of Object.entries(files)) {
-    const path = new URL(`../../maps/${fileName}.txt`, import.meta.url);
-    const wanted = readFileSync(path, "utf8").trim().replaceAll("\r", "");
-    assert.equal(Warehouse.fromText(SAMPLE_MAPS[name].text).toText(), wanted);
-  }
+test("the sample maps are the same as in the Python version", () => {
+  const samples = Object.values(SAMPLE_MAPS).map(({ text: map }) => Warehouse.fromText(map).toText());
+  assert.deepEqual(samples, cases.slice(0, 3).map(({ map }) => map));
 });
 
 test("no route gives null, and start equal to goal costs nothing", () => {

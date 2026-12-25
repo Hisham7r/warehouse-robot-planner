@@ -1,8 +1,11 @@
-# Tests of the web version
+# Test records
 
 ## 1. Automated tests
 
 `npm test` in this folder (Node.js 20.12 or newer, nothing to install). No key and no internet needed.
+
+The search was first written and tested in Python. Its answers for 704 missions were saved in
+`tests/fixtures/python_cases.json`, and the JavaScript search has to give exactly the same ones.
 
 Last run on 26 December 2026: 51 tests, 51 passed.
 
@@ -42,7 +45,7 @@ Checked by hand on 26 December 2026 in a Chromium browser, on the local server.
 | "Get packages 2 and 3, avoid slow zones" (real AI) | Mission with these two, no slow cell | Cost 56, answer after 3.8 s | pass |
 | "Aisle 3 is blocked" while it drives (real AI) | Aisle closed, new plan from the robot's cell | 6 cells closed, new route costs 53, mission completed with 56 in total | pass |
 | "Why this route?" while it drives (real AI) | Explanation with the app's numbers | Compared A* (56) with Greedy (64), all numbers from the app | pass |
-| Compare all | Same costs as the desktop version | 92, 74, 92, 74, 74 | pass |
+| Compare all | Same costs as the earlier Python version | 92, 74, 92, 74, 74 | pass |
 | A real phone with touch; "reduce motion" switched on; Firefox and Safari; the page on Vercel | Works | not run yet | not run yet |
 
 ## 3. The assistant with the real AI
@@ -85,6 +88,9 @@ The table above is the third run. All replies of the first two are kept in
 | 1, read by a person | 4 weak replies | Messages 1, 3 and 4 said "I have ...", although the app had not acted yet. Message 7 gave numbers but no reason. | The prompt now asks for "Understood ..." and for a reason. The checks became stricter: under the new checks run 1 has 8 passes, 4 fails and 2 not answered. |
 | 2 | 13 passed, 1 failed | Message 7 still did not say anything about the slow zones. Message 11 said "not in the facts", which a visitor does not understand. | The prompt now says what a "why" answer has to compare, and to say "on the map" instead of "facts". |
 | 3 | 14 passed | Every answer came from `gemini-3.5-flash-lite`, which was then still the second choice. | It is now the first choice, so that visitors do not wait for a failed first try. `gemini-3.8-flash` is the backup. Three more real messages were answered by the first choice at the first try, in 1.4 to 3.7 seconds. |
+
+While taking the screenshots we saw that the assistant panel did not scroll down far enough to show
+a long answer. It now scrolls after the whole answer is there; a "why" answer was checked again in Edge.
 
 ### What is still weak
 

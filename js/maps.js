@@ -1,5 +1,4 @@
-// The three sample maps, copied from the maps folder of the desktop version.
-// A test checks that they stay the same.
+// The three sample maps. A test checks that they stay the same.
 //   .  floor (cost 1)    ~  slow zone (cost 5)    #  shelf    P  package    R  base
 
 export const SAMPLE_MAPS = {

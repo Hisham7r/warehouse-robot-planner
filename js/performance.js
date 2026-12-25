@@ -1,5 +1,4 @@
 // The numbers behind the two rings. No drawing happens here.
-// This is the JavaScript version of performance.py.
 
 import { SHELF, SLOW } from "./warehouse.js";
 

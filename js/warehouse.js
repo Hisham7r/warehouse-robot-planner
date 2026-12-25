@@ -1,5 +1,4 @@
 // The warehouse map: a grid of single characters. No searching happens here.
-// This is the JavaScript version of warehouse.py.
 // A cell is written [row, col], counted from 0 at the top left.
 
 export const FLOOR = ".";

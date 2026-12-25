@@ -1,4 +1,4 @@
-// Says whether web/.env.local holds a Gemini key, without showing it:  node scripts/key-check.js
+// Says whether .env.local holds a Gemini key, without showing it:  node scripts/key-check.js
 
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";

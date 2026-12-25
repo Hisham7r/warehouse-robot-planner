@@ -1,6 +1,5 @@
 // The robot carrying out a mission, one cell at a time. Nothing here draws anything.
-// This is the JavaScript version of simulation.py, with two additions for the
-// assistant: collecting only some packages (targets), and avoiding slow zones.
+// For the assistant it can also collect only some packages (targets) and avoid slow zones.
 
 import { planAvoidingSlow, planMission } from "./planner.js";
 import { FLOOR, PACKAGE, SHELF, sameCell } from "./warehouse.js";

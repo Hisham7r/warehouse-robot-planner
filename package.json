@@ -1,5 +1,5 @@
 {
-  "name": "warehouse-robot-web",
+  "name": "warehouse-robot-planner",
   "private": true,
   "type": "module",
   "engines": { "node": ">=20.12" },

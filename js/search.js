@@ -1,5 +1,5 @@
 // Four search algorithms that find a path between two cells.
-// This is the JavaScript version of search.py and gives exactly the same answers.
+// A test compares its answers with an earlier Python version.
 //
 // All four are the same loop: take a cell off the frontier, stop if it is the
 // goal, otherwise add its neighbours. They differ only in WHICH cell comes off
@@ -125,9 +125,9 @@ function makeResult(warehouse, cameFrom, goal, explored, began) {
 }
 
 // ---- the priority queue ----
-// Python has heapq built in; JavaScript has nothing like it, so this is a small
-// binary heap. The entry at position i is never higher than the ones at 2i + 1
-// and 2i + 2, which keeps the lowest entry at position 0.
+// JavaScript has no priority queue of its own, so this is a small binary heap.
+// The entry at position i is never higher than the ones at 2i + 1 and 2i + 2,
+// which keeps the lowest entry at position 0.
 
 function isLower(a, b) {
   return (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) < 0;

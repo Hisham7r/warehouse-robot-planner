@@ -1,4 +1,4 @@
-/* The same light colours as the desktop version (ui_kit.py). */
+/* The colours are named here once and used everywhere below. */
 :root {
   --page: #F3F6FA;
   --card: #FFFFFF;

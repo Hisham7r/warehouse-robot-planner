@@ -1,6 +1,6 @@
 // Tries the messages of tests/ai-cases.js on the REAL Gemini and saves what it answers:
 //   npm run ai-check
-// It needs a key in web/.env.local. The key is loaded but never shown.
+// It needs a key in .env.local. The key is loaded but never shown.
 // The results go to tests/ai-replies.json and into the table in TESTING.md.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -71,4 +71,4 @@ const page = readFileSync(file("TESTING.md"), "utf8");
 writeFileSync(file("TESTING.md"), page.replace(/(<!-- ai-check -->)[\s\S]*(<!-- end -->)/,
   (_, start, end) => `${start}\n${date}\n\n${table.join("\n")}\n${end}`));
 if (hasKey) writeFileSync(file("tests/ai-replies.json"), `${JSON.stringify(results, null, 2)}\n`);
-console.log(hasKey ? "Saved in tests/ai-replies.json and TESTING.md." : "There is no key in web/.env.local, so nothing was sent.");
+console.log(hasKey ? "Saved in tests/ai-replies.json and TESTING.md." : "There is no key in .env.local, so nothing was sent.");
