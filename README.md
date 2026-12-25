@@ -18,15 +18,35 @@ You need Python 3.9 or newer on Windows. There is nothing else to install.
 ## Using the app
 
 - **Algorithm cards:** click one to select it. The map shows the cells it explores
-  and the route it chooses. Click another card during a run and the robot replans
-  from its current cell with that algorithm.
+  and the route it chooses, and the two rings show how it performed. Click another card
+  during a run and the robot replans from its current cell with that algorithm.
+- **Run mission** (or Space) starts, pauses and resumes. The button next to it moves the
+  robot one cell at a time. **Reset robot** (or R) puts it back at base.
 - **Draw on the map:** pick a tool (or press 1 to 5) and click or drag. This also
-  works during a run. The numbers on the cards turn into dashes until they can be
-  worked out for the new map.
+  works during a run. The rings go blank until the new map has been planned.
+- **Animate search:** turn it off to skip the spreading cells and only see the driving.
+- **Explored** and **Coords** above the map show or hide the explored cells and the row
+  and column numbers. Point at a cell to read what it is and what it costs.
 - **Heuristic:** used by Greedy and A* only.
 - **Pickup order:** "Best order" tries every order. "Nearest first" always goes to
   the closest package next.
-- **Compare all:** a table of five settings, including A* with both heuristics.
+- **Compare all:** a table of five settings, including A* with both heuristics. The main
+  window only shows the algorithm you selected.
+
+### What the two rings mean
+
+![BFS selected](screenshots/4_bfs_card_selected.png)
+
+- **Cells explored:** how much of the warehouse the search had to look at. The full ring
+  is every open cell (every cell that is not a shelf). The teal part is the *different*
+  cells the algorithm explored.
+- **Route cost:** the total is in the middle. The blue part was paid on normal floor and
+  the amber part in slow zones. The two parts add up to the total.
+- **Cell checks**, below the rings, adds up the cells explored on every leg. A cell
+  explored on three legs counts three times, so this can be more than the number of open
+  cells. `compare.py` and Compare all use this number, because it shows the real work.
+
+After a replan the rings show only the current plan, and the line above them says so.
 
 ## How it works
 
@@ -65,15 +85,17 @@ the goal, otherwise add its neighbours. The only difference is which cell is tak
 | `search.py` | The four algorithms and the two heuristics |
 | `planner.py` | Pickup order, then one search for each leg |
 | `simulation.py` | The robot driving, picking up and replanning, without any graphics |
-| `app.py` | The window |
-| `drawing.py` | Colours and the pictures of the robot, shelves and so on |
+| `performance.py` | The numbers behind the two rings |
+| `app.py` | The window: layout, clicks and animation |
+| `ui_kit.py` | Colours, rounded buttons, menus, the slider and the ring chart |
+| `drawing.py` | The pictures on the map: robot, shelves, packages, route |
 | `compare.py` | Runs all settings on all maps |
 | `test_robot.py` | The tests |
 
 ## Results
 
-From `python compare.py`, using the best pickup order. "Explored" adds up the cells
-taken off the frontier on every leg, so a cell explored on two legs counts twice.
+From `python compare.py`, using the best pickup order. "Explored" is the number of cell
+checks: a cell explored on two legs counts twice.
 
 | Map | | BFS | UCS | Greedy | A* Manhattan | A* Euclidean |
 |---|---|---|---|---|---|---|
@@ -102,13 +124,13 @@ milliseconds and change from run to run, so compare cells explored instead.
 
 1. **0:00** Open the app. "The robot must collect four packages and return. Yellow
    zones cost 5 to enter and normal floor costs 1."
-2. **0:15** Click **BFS**. "It searches almost everywhere, then drives through the
-   yellow zones, because it only counts steps. Cost 92."
-3. **0:35** Click **Greedy**. "It explores very little, but the route also costs 92."
-4. **0:50** Click **A\***. "The cheapest cost, 74, with 90 cells explored. UCS also
-   gets 74 but needs 537."
+2. **0:15** Click **BFS**. "It explored 100% of the open cells. The route costs 92, and
+   30 of that was paid in slow zones, because BFS only counts steps."
+3. **0:35** Click **Greedy**. "It explored only 27%, but the route also costs 92."
+4. **0:50** Click **A\***. "It explored 33% and found the cheapest route, 74, with
+   nothing paid in slow zones."
 5. **1:05** Press **Run mission**. While the robot drives, choose **Shelf** and click
-   on a green dot ahead of it. "The path is blocked, so it replans from where it is."
+   on the dashed line ahead of it. "The path is blocked, so it replans from where it is."
 6. **1:35** When it finishes, press **Compare all**. "Both A* versions find the
    cheapest route, but Manhattan explores fewer cells than Euclidean."
 
@@ -119,6 +141,15 @@ milliseconds and change from run to run, so compare cells explored instead.
 **Does each algorithm do a different part of the robot's work?**
 No. Each one solves the same whole mission in its own way. The robot follows the one
 that is selected.
+
+**What do the two rings show?**
+The first is the share of open cells that the search looked at, so it shows effort. The
+second is the route cost, split into normal floor and slow zones, so it shows quality. A
+good algorithm has a small first ring and a low number in the second.
+
+**BFS explored 100% of 234 open cells, so why does it say 548 cell checks?**
+The mission has five legs, and each leg is a new search. The ring counts every cell once.
+The checks count a cell again each time a leg explores it.
 
 **Why is A\* optimal here?**
 Its heuristic is admissible: it never overestimates. The cheapest move costs 1, so

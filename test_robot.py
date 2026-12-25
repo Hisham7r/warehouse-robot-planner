@@ -6,8 +6,10 @@ import tempfile
 import tkinter as tk
 import unittest
 
-from app import NO_NUMBER, App
+import ui_kit
+from app import App
 from compare import COMPARED, compare_all, sample_maps
+from performance import measure, percent_text
 from planner import plan_mission
 from search import astar, bfs, euclidean, greedy, manhattan, ucs
 from simulation import DONE, MOVING, TRAPPED, Simulation
@@ -398,8 +400,51 @@ class SampleMapTests(RobotTestCase):
                                 plans["UCS"].explored_count)
 
 
-class CardTests(RobotTestCase):
-    """The algorithm cards, tested on the real window without showing it."""
+class PerformanceTests(RobotTestCase):
+    """The numbers behind the two rings."""
+
+    def measure(self, w, algorithm="A*"):
+        plan = plan_mission(w, w.base, w.packages, algorithm, "Manhattan", "best")
+        return plan, measure(w, plan)
+
+    def test_parts_always_add_up(self):
+        for w in seeded_maps(20):
+            for algorithm in ("BFS", "UCS", "Greedy", "A*"):
+                plan, p = self.measure(w, algorithm)
+                self.assertEqual(p.floor_cost + p.slow_cost, plan.cost)
+                self.assertEqual(p.route_cost, plan.cost)
+                self.assertEqual(p.explored + p.not_explored, p.open_cells)
+                self.assertGreaterEqual(p.not_explored, 0)
+                self.assertGreaterEqual(p.checks, p.explored)
+
+    def test_a_cell_explored_on_two_legs_counts_once(self):
+        plan, p = self.measure(Warehouse.from_text("R.P#"))
+        self.assertEqual((p.open_cells, p.explored, p.checks, p.legs), (3, 3, 6, 2))
+
+    def test_slow_cost_is_split_from_floor_cost(self):
+        plan, p = self.measure(Warehouse.from_text("R~P"))
+        self.assertEqual((p.floor_cost, p.slow_cost, p.route_cost), (2, 10, 12))
+
+    def test_no_packages(self):
+        plan, p = self.measure(Warehouse.from_text("R.."))
+        self.assertTrue(p.has_route)
+        self.assertEqual((p.explored, p.not_explored, p.route_cost), (0, 3, 0))
+
+    def test_base_cut_off_means_no_route(self):
+        w = Warehouse.from_text("R#.P")
+        p = measure(w, plan_mission(w, (0, 2), w.packages, "A*", "Manhattan", "best"))
+        self.assertFalse(p.has_route)
+        self.assertEqual((p.explored, p.route_cost), (0, 0))
+
+    def test_percent_only_says_0_or_100_when_it_is_exact(self):
+        cases = {(0, 380): "0%", (1, 380): "1%", (190, 380): "50%",
+                 (379, 380): "99%", (380, 380): "100%", (0, 0): "0%"}
+        for (part, whole), text in cases.items():
+            self.assertEqual(percent_text(part, whole), text)
+
+
+class WindowTestCase(RobotTestCase):
+    """Tests on the real window. It is fully see-through, so it does not flash up."""
 
     def setUp(self):
         try:
@@ -407,57 +452,52 @@ class CardTests(RobotTestCase):
         except tk.TclError:
             self.skipTest("There is no screen to open a window on.")
         self.addCleanup(self.root.destroy)
-        self.root.withdraw()
+        self.root.attributes("-alpha", 0)
         self.app = App(self.root)
-        self.app.use_map(Warehouse.from_text("R~~~P..\n......."), "")
+        self.addCleanup(self.app.pause)   # stops the timer before the window closes
+        self.app.use_map(Warehouse.from_text("R~~~P..\n......."))
+        self.root.update()
 
-    def expected(self, algorithm, heuristic="Manhattan"):
+    def expected_plan(self, algorithm, heuristic="Manhattan"):
         w = self.app.warehouse
         return plan_mission(w, w.base, w.packages, algorithm, heuristic, "best")
 
-    def assert_cards_are_right(self, heuristic="Manhattan"):
-        for name in ("BFS", "UCS", "Greedy", "A*"):
-            plan = self.expected(name, heuristic)
-            self.assertEqual(self.app.card_numbers(name),
-                             (str(plan.cost), str(plan.explored_count)))
+    def assert_rings_show(self, performance):
+        """Both rings and their centre texts belong to these numbers."""
+        self.assertEqual(self.app.performance, performance)
+        self.assertEqual(self.app.explored_ring.centre,
+                         percent_text(performance.explored, performance.open_cells))
+        self.assertEqual(self.app.cost_ring.centre, str(performance.route_cost))
 
-    def test_cards_show_the_numbers_for_the_map(self):
-        self.assert_cards_are_right()
+    def assert_rings_are_blank(self):
+        self.assertIsNone(self.app.performance)
+        self.assertEqual((self.app.explored_ring.centre, self.app.cost_ring.centre), ("–", "–"))
 
+    def start_paused(self):
+        self.app.run_or_pause()
+        self.app.pause()
+
+    def run_to_the_end(self):
+        self.app.pause()          # stop the timer: the test does the ticking
+        self.app.playing = True
+        for _ in range(2000):
+            if not self.app.playing:
+                return
+            self.app.tick()
+        self.fail("The mission never ended.")
+
+
+class AlgorithmCardTests(WindowTestCase):
     def test_clicking_a_card_highlights_what_that_algorithm_did(self):
         for name in ("BFS", "UCS", "Greedy", "A*"):
-            self.app.choose_algorithm(name)
-            plan = self.expected(name)
+            self.app.cards[name].invoke()
+            plan = self.expected_plan(name)
             self.assertEqual(self.app.algorithm, name)
             self.assertEqual(self.app.preview.route, plan.route)
             self.assertEqual(set(self.app.explored),
                              {cell for leg in plan.legs for cell in leg.explored})
-
-    def test_changing_the_map_never_leaves_old_numbers(self):
-        self.app.choose_algorithm("BFS")
-        self.app.change_cell((1, 2), SHELF)
-        # While the mouse is still down: dashes, and no highlight.
-        self.assertEqual(self.app.card_numbers("BFS"), (NO_NUMBER, NO_NUMBER))
-        self.assertIsNone(self.app.preview)
-        self.assertEqual(self.app.explored, {})
-        # When the mouse is let go: numbers for the new map.
-        self.app.stop_drawing()
-        self.assert_cards_are_right()
-
-    def test_changing_the_heuristic_updates_the_cards(self):
-        self.app.heuristic.set("Euclidean")
-        self.app.heuristic.event_generate("<<ComboboxSelected>>")
-        self.root.update()
-        self.assert_cards_are_right("Euclidean")
-
-    def test_map_change_during_a_run_shows_dashes_until_the_run_ends(self):
-        self.app.run_or_pause()
-        self.app.pause()
-        self.app.change_cell((1, 6), SHELF)
-        self.app.stop_drawing()
-        self.assertEqual(self.app.card_numbers("A*"), (NO_NUMBER, NO_NUMBER))
-        self.run_to_the_end()
-        self.assert_cards_are_right()
+            self.assertIn(name, self.app.performance_title())
+            self.assert_rings_show(measure(self.app.warehouse, plan))
 
     def test_clicking_a_card_during_a_run_replans_from_the_current_cell(self):
         self.app.run_or_pause()
@@ -467,19 +507,62 @@ class CardTests(RobotTestCase):
         self.app.choose_algorithm("BFS")
         sim = self.app.sim
         self.assertEqual((sim.position, sim.algorithm, sim.replans), (here, "BFS", 1))
-        self.assertIn("Switched to BFS", self.app.status["text"])
+        self.assertIn("Switched to BFS", self.app.status_text())
+        self.assertIn("Current plan", self.app.performance_note())
+        self.assert_rings_show(measure(sim.warehouse, sim.plan))
         self.run_to_the_end()
         self.assertEqual(self.app.sim.remaining, [])
 
-    def test_says_so_when_no_package_can_be_reached(self):
-        self.app.use_map(Warehouse.from_text("R.#P"), "")
+
+class NoStaleNumbersTests(WindowTestCase):
+    def test_changing_the_map(self):
+        self.app.change_cell((1, 2), SHELF)
+        # While the mouse is still down: no numbers and no highlight.
+        self.assert_rings_are_blank()
+        self.assertEqual((self.app.preview, self.app.explored), (None, {}))
+        # When the mouse is let go: the numbers for the new map.
+        self.app.stop_drawing()
+        self.assert_rings_show(measure(self.app.warehouse, self.expected_plan("A*")))
+
+    def test_changing_the_heuristic_and_the_order(self):
+        self.app.heuristic.choose("Euclidean")
+        self.assert_rings_show(measure(self.app.warehouse,
+                                       self.expected_plan("A*", "Euclidean")))
+        self.app.use_map(Warehouse.from_text("P......P.R..P"))
+        self.assertEqual(self.app.cost_ring.centre, "24")
+        self.app.order.choose("Nearest first")
+        self.assertEqual(self.app.cost_ring.centre, "28")
+
+    def test_changing_the_map_during_a_run(self):
+        self.start_paused()
+        self.app.change_cell((1, 6), SHELF)
+        self.app.stop_drawing()
+        self.assert_rings_are_blank()
+        self.app.playing = True
+        self.app.tick()     # the robot replans
+        self.assert_rings_show(measure(self.app.sim.warehouse, self.app.sim.plan))
+        self.assertIn("Current plan", self.app.performance_note())
+
+    def test_no_route_and_no_packages(self):
+        self.app.use_map(Warehouse.from_text("R.."))
+        self.assertEqual((self.app.explored_ring.centre, self.app.cost_ring.centre), ("0%", "0"))
+        self.app.use_map(Warehouse.from_text("R..P"))
         self.app.run_or_pause()
-        self.assertEqual(self.app.status["text"],
-                         "Nothing collected. Shelves block the way to every package.")
+        while len(self.app.sim.trail) < 3:
+            self.app.tick()
+        self.app.change_cell((0, 1), SHELF)
+        self.app.tick()
+        self.assertEqual(self.app.sim.status, TRAPPED)
+        self.assertEqual((self.app.explored_ring.centre, self.app.cost_ring.centre), ("–", "–"))
+
+    def test_hover_note_follows_a_new_map(self):
+        self.app.show_hover((0, 1))
+        self.app.use_map(Warehouse.from_text("R#~P..."))
+        shown = self.app.footer.itemcget("hover", "text")
+        self.assertEqual(shown, "Row 0, col 1: shelf, blocked")
 
     def test_a_new_shelf_is_not_shown_as_explored(self):
-        self.app.run_or_pause()
-        self.app.pause()
+        self.start_paused()
         self.app.explored[(1, 1)] = None
         self.app.change_cell((1, 1), SHELF)
         self.assertNotIn((1, 1), self.app.explored)
@@ -490,14 +573,146 @@ class CardTests(RobotTestCase):
         self.app.change_cell((1, 2), SHELF)
         self.assertIsNone(self.app.compare_window)
 
-    def run_to_the_end(self):
-        self.app.pause()          # stop the timer: the test does the ticking
-        self.app.playing = True
-        for _ in range(2000):
-            if not self.app.playing:
-                return
-            self.app.tick()
-        self.fail("The mission never ended.")
+
+class ControlTests(WindowTestCase):
+    def test_step_button_moves_one_cell_and_waits(self):
+        self.app.step_button.invoke()
+        self.assertEqual(len(self.app.sim.trail), 2)
+        self.assertFalse(self.app.playing)
+        self.app.step_button.invoke()
+        self.assertEqual(len(self.app.sim.trail), 3)
+
+    def test_step_button_pauses_a_running_mission(self):
+        self.app.run_or_pause()
+        self.app.step_button.invoke()
+        self.assertFalse(self.app.playing)
+        self.assertEqual(len(self.app.sim.trail), 2)
+
+    def test_stepping_all_the_way_finishes_the_mission(self):
+        steps = len(self.app.preview.route) - 1
+        for _ in range(steps):
+            self.app.step_button.invoke()
+        self.assertEqual(self.app.sim.status, DONE)
+        self.assertIn("Mission complete", self.app.status_text())
+
+    def test_without_search_animation_the_robot_drives_at_once(self):
+        self.app.run_or_pause()
+        self.assertEqual(len(self.app.sim.trail), 1)   # still showing the search
+        self.app.reset()
+        self.app.animate.invoke()
+        self.app.run_or_pause()
+        self.assertEqual(len(self.app.sim.trail), 2)
+        self.assertTrue(set(self.app.explored) >= set(self.app.sim.plan.legs[0].explored))
+
+    def test_explored_toggle_hides_and_shows_the_cells(self):
+        self.assertTrue(self.app.canvas.find_withtag("explored"))
+        self.app.explored_toggle.invoke()
+        self.assertFalse(self.app.canvas.find_withtag("explored"))
+        self.app.explored_toggle.invoke()
+        self.assertTrue(self.app.canvas.find_withtag("explored"))
+
+    def test_a_shelf_put_behind_the_robot_covers_the_driven_line(self):
+        self.app.use_map(Warehouse.from_text("R...P"))
+        for _ in range(3):
+            self.app.step_button.invoke()
+        self.app.change_cell((0, 1), SHELF)
+        x, y = self.app.cell_middle((0, 1))
+        top_item = self.app.canvas.find_overlapping(x, y, x, y)[-1]
+        self.assertIn("covering", self.app.canvas.gettags(top_item))
+
+    def test_coords_toggle_numbers_every_row_and_column(self):
+        self.assertFalse(self.app.canvas.find_withtag("coords"))
+        self.app.coords_toggle.invoke()
+        self.assertEqual(len(self.app.canvas.find_withtag("coords")), 2 + 7)
+
+    def test_hover_shows_the_cell_and_its_cost(self):
+        x, y = self.app.cell_middle((0, 1))
+        self.app.canvas.event_generate("<Motion>", x=int(x), y=int(y))
+        self.assertEqual(self.app.hover_text(), "Row 0, col 1: slow zone, cost 5")
+        self.app.canvas.event_generate("<Leave>")
+        self.assertEqual(self.app.hover_text(), "")
+
+    def test_keyboard_shortcuts(self):
+        self.root.focus_force()
+        self.root.update()
+        self.root.event_generate("<space>")
+        self.assertTrue(self.app.playing)
+        self.root.event_generate("<space>")
+        self.assertFalse(self.app.playing)
+        self.root.event_generate("<r>")
+        self.assertIsNone(self.app.sim)
+        self.root.event_generate("<Key-3>")
+        self.assertEqual(self.app.tool, PACKAGE)
+
+    def test_speed_is_in_cells_per_second(self):
+        self.app.speed.set(20)
+        self.assertEqual(self.app.delay(), 50)
+
+    def test_disabled_controls_do_nothing(self):
+        self.start_paused()
+        self.app.heuristic.choose("Euclidean")
+        self.assertEqual(self.app.heuristic.get(), "Manhattan")
+
+    def test_says_so_when_no_package_can_be_reached(self):
+        self.app.use_map(Warehouse.from_text("R.#P"))
+        self.app.run_or_pause()
+        self.assertIn("Nothing collected", self.app.status_text())
+
+
+class LookTests(WindowTestCase):
+    def test_no_text_is_cut_off(self):
+        """Every text must lie inside the canvas it is written on, in every state."""
+        self.root.geometry(f"{self.app.px(1240)}x{self.app.px(640)}")
+        big = random_warehouse(18, 32, 7, random.Random(1))
+        for warehouse in (self.app.warehouse, big, Warehouse.from_text("R..")):
+            self.app.use_map(warehouse)
+            for name in ("BFS", "UCS", "Greedy", "A*"):
+                self.app.choose_algorithm(name)
+                self.root.update()
+                self.assert_texts_fit(self.root)
+        self.app.use_map(big)
+        self.app.step_button.invoke()
+        self.app.choose_algorithm("Greedy")
+        self.root.update()
+        self.assert_texts_fit(self.root)
+        self.app.compare()
+        self.root.update()
+        self.assert_texts_fit(self.app.compare_window)
+
+    def assert_texts_fit(self, widget):
+        for child in widget.winfo_children():
+            self.assert_texts_fit(child)
+        if not isinstance(widget, tk.Canvas):
+            return
+        for item in widget.find_all():
+            if widget.type(item) == "text" and widget.itemcget(item, "text"):
+                left, top, right, bottom = widget.bbox(item)
+                text = widget.itemcget(item, "text")
+                self.assertGreaterEqual(min(left, top), 0, text)
+                self.assertLessEqual(right, widget.winfo_width(), text)
+                self.assertLessEqual(bottom, widget.winfo_height() + 1, text)
+
+    def test_text_colours_are_easy_to_read(self):
+        """4.5 to 1 is the contrast that the web accessibility rules ask for."""
+        k = ui_kit
+        pairs = [(k.INK, k.CARD), (k.INK, k.PAGE), (k.MUTED, k.CARD), (k.MUTED, k.PAGE),
+                 (k.MUTED, k.TEAL_TINT), (k.TEAL, k.CARD), (k.TEAL, k.TEAL_TINT),
+                 (k.WHITE, k.GREEN), (k.AMBER, k.CARD), (k.WHITE, k.PACKAGE),
+                 (k.GREEN, k.CARD)]
+        for text, background in pairs:
+            with self.subTest(text=text, background=background):
+                self.assertGreaterEqual(contrast(text, background), 4.5)
+
+
+def contrast(colour_a, colour_b):
+    """The WCAG contrast ratio, from 1 (the same) to 21 (black on white)."""
+    def brightness(colour):
+        parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b = [p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    light, dark = sorted([brightness(colour_a), brightness(colour_b)], reverse=True)
+    return (light + 0.05) / (dark + 0.05)
 
 
 if __name__ == "__main__":
